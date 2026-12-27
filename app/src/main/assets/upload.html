@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estantes — Subir libros por WiFi</title>
+<style>
+  :root {
+    --wall: #8e867c;
+    --wall-dark: #6f685f;
+    --surface: #2f2822;
+    --surface-soft: #3a322b;
+    --border: #52483e;
+    --cream: #f5efe4;
+    --muted: #c8bfb2;
+    --ochre: #c99a54;
+    --ochre-hover: #d7ab66;
+    --green: #699b70;
+    --red: #d46a5d;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: linear-gradient(155deg, #989085 0%, #837b71 58%, #34261e 58.2%, #241913 100%);
+    background-attachment: fixed;
+    color: var(--cream);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 28px 18px 48px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 2.3rem;
+    letter-spacing: 0.04em;
+    margin: 0 0 6px;
+    color: var(--cream);
+    text-shadow: 0 2px 10px rgba(24, 18, 13, 0.35);
+  }
+  .subtitle {
+    margin: 0;
+    color: #efe7da;
+    opacity: 0.88;
+    font-size: 0.96rem;
+  }
+  .card {
+    background: rgba(45, 38, 33, 0.94);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 12px 30px rgba(18, 12, 9, 0.35);
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .field {
+    flex: 1 1 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  label {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  input[type="text"], select {
+    appearance: none;
+    background: var(--surface-soft);
+    color: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--ochre);
+  }
+  #pinInput {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.25rem;
+    letter-spacing: 0.35em;
+    text-align: center;
+    max-width: 170px;
+  }
+  button {
+    background: var(--ochre);
+    color: #201710;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+  }
+  button:hover:not(:disabled) { background: var(--ochre-hover); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--cream);
+    border: 1px solid var(--border);
+    padding: 8px 13px;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .status-line {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    min-height: 1.3em;
+  }
+  .status-line.ok { color: #9ad1a0; }
+  .status-line.err { color: #f09589; }
+
+  .dropzone {
+    border: 2px dashed #6b5f52;
+    border-radius: var(--radius);
+    background: rgba(58, 50, 43, 0.55);
+    padding: 36px 20px;
+    text-align: center;
+    transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    cursor: pointer;
+  }
+  .dropzone.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .dropzone.dragover {
+    border-color: var(--ochre);
+    background: rgba(201, 154, 84, 0.14);
+  }
+  .drop-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.25rem;
+    margin: 0 0 6px;
+    color: var(--cream);
+  }
+  .drop-hint {
+    margin: 0 0 16px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  #fileInput { display: none; }
+
+  .queue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .queue-title {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 0;
+  }
+  .queue-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .item {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .item-name {
+    font-weight: 600;
+    word-break: break-word;
+    font-size: 0.95rem;
+  }
+  .item-meta {
+    font-size: 0.82rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .bar-track {
+    height: 6px;
+    background: #231d18;
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 8px 0 6px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--ochre);
+    transition: width 0.12s linear, background 0.2s ease;
+  }
+  .bar-fill.done { background: var(--green); }
+  .bar-fill.fail { background: var(--red); }
+  .item-msg {
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  .item-msg.ok { color: #9ad1a0; }
+  .item-msg.err { color: #f09589; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Estantes</h1>
+      <p class="subtitle">Subí libros EPUB o PDF directamente a tu biblioteca por WiFi</p>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <div class="field" style="flex: 0 0 auto;">
+          <label for="pinInput">PIN de 4 dígitos</label>
+          <input id="pinInput" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+        </div>
+        <div class="field" style="flex: 0 0 auto;">
+          <button id="connectBtn" type="button">Conectar</button>
+        </div>
+        <div class="field">
+          <label for="shelfSelect">Estante destino</label>
+          <select id="shelfSelect" disabled>
+            <option value="">Ingresá el PIN primero</option>
+          </select>
+        </div>
+      </div>
+      <div id="connStatus" class="status-line">Ingresá el PIN que ves en la pantalla de la tablet.</div>
+    </section>
+
+    <section class="card">
+      <div id="dropzone" class="dropzone disabled" role="button" tabindex="0" aria-label="Elegir o arrastrar archivos">
+        <p class="drop-title">Arrastrá tus libros acá</p>
+        <p class="drop-hint">Acepta archivos .epub y .pdf (hasta 200 MB cada uno). Podés tirar varios a la vez.</p>
+        <button id="pickBtn" type="button" disabled>Elegir archivos</button>
+        <input id="fileInput" type="file" multiple accept=".epub,.pdf,application/epub+zip,application/pdf">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="queue-title">Copia de seguridad</h2>
+      <p class="drop-hint">Guarda en la compu tus libros, estantes, marcas y notas. Restaurar no borra nada: agrega lo que falte.</p>
+      <p>
+        <button id="backupBtn" type="button" disabled>Descargar copia</button>
+        <button id="restoreBtn" type="button" disabled>Restaurar una copia</button>
+        <input id="restoreInput" type="file" accept=".zip,application/zip" style="display:none">
+      </p>
+      <div id="backupStatus" class="status-line"></div>
+    </section>
+
+    <section id="queueCard" class="card hidden">
+      <div class="queue-header">
+        <h2 class="queue-title">Envíos</h2>
+        <button id="clearBtn" type="button" class="btn-ghost">Limpiar terminados</button>
+      </div>
+      <ul id="queueList" class="queue-list"></ul>
+    </section>
+  </div>
+
+<script>
+(function () {
+  var MAX_BYTES = 200 * 1024 * 1024;
+  var pinInput = document.getElementById('pinInput');
+  var connectBtn = document.getElementById('connectBtn');
+  var shelfSelect = document.getElementById('shelfSelect');
+  var connStatus = document.getElementById('connStatus');
+  var dropzone = document.getElementById('dropzone');
+  var pickBtn = document.getElementById('pickBtn');
+  var fileInput = document.getElementById('fileInput');
+  var queueCard = document.getElementById('queueCard');
+  var queueList = document.getElementById('queueList');
+  var clearBtn = document.getElementById('clearBtn');
+
+  var connectedPin = '';
+
+  // Portada opcional para cada libro ya subido.
+  function addCoverButton(item, bookId) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn-ghost';
+    button.textContent = 'Agregar foto de portada (opcional)';
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/jpeg,image/png,image/webp';
+    input.style.display = 'none';
+    var note = document.createElement('div');
+    note.className = 'item-msg';
+    button.addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+      var file = input.files[0];
+      if (!file) return;
+      input.value = '';
+      note.className = 'item-msg';
+      note.textContent = 'Subiendo la portada…';
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/cover?pin=' + encodeURIComponent(connectedPin) + '&book=' + bookId, true);
+      xhr.onload = function () {
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status === 200 && data && data.ok) {
+          note.className = 'item-msg ok';
+          note.textContent = 'Portada puesta.';
+          button.textContent = 'Cambiar foto de portada';
+        } else {
+          note.className = 'item-msg err';
+          note.textContent = (data && data.error) || 'No se pudo subir la foto.';
+        }
+      };
+      xhr.onerror = function () {
+        note.className = 'item-msg err';
+        note.textContent = 'Se cortó la conexión con la tablet.';
+      };
+      xhr.send(file);
+    });
+    item.el.appendChild(button);
+    item.el.appendChild(input);
+    item.el.appendChild(note);
+  }
+  var backupBtn = document.getElementById('backupBtn');
+  var restoreBtn = document.getElementById('restoreBtn');
+  var restoreInput = document.getElementById('restoreInput');
+  var backupStatus = document.getElementById('backupStatus');
+  function backupSay(text, kind) {
+    backupStatus.textContent = text;
+    backupStatus.className = 'status-line' + (kind ? ' ' + kind : '');
+  }
+  // Los botones siguen el estado de la conexión, igual que el selector de estante.
+  setInterval(function () {
+    var off = shelfSelect.disabled;
+    backupBtn.disabled = off;
+    restoreBtn.disabled = off;
+  }, 300);
+  backupBtn.addEventListener('click', function () {
+    backupSay('Preparando la copia. La descarga queda en tus Descargas.', 'ok');
+    window.location.href = '/api/backup?pin=' + encodeURIComponent(connectedPin);
+  });
+  restoreBtn.addEventListener('click', function () { restoreInput.click(); });
+  restoreInput.addEventListener('change', function () {
+    var file = restoreInput.files[0];
+    if (!file) return;
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/restore?pin=' + encodeURIComponent(connectedPin), true);
+    xhr.upload.onprogress = function (e) {
+      if (e.lengthComputable) backupSay('Restaurando… ' + Math.round(e.loaded * 100 / e.total) + ' %', '');
+    };
+    xhr.onload = function () {
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status === 200 && data && data.ok) {
+        backupSay('Listo: ' + data.added + ' libros agregados, ' + data.skipped + ' ya estaban, ' + data.notes + ' marcas y notas recuperadas.', 'ok');
+      } else {
+        backupSay((data && data.error) || 'No se pudo restaurar.', 'err');
+      }
+    };
+    xhr.onerror = function () { backupSay('Se cortó la conexión con la tablet.', 'err'); };
+    xhr.send(file);
+    restoreInput.value = '';
+  });
+  var queue = [];
+  var uploading = false;
+
+  function setStatus(text, kind) {
+    connStatus.textContent = text;
+    connStatus.className = 'status-line' + (kind ? ' ' + kind : '');
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function setConnected(enabled, shelves, pin) {
+    connectedPin = enabled ? pin : '';
+    shelfSelect.disabled = !enabled;
+    pickBtn.disabled = !enabled;
+    dropzone.classList.toggle('disabled', !enabled);
+    shelfSelect.innerHTML = '';
+    if (!enabled) {
+      var opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'Ingresá el PIN primero';
+      shelfSelect.appendChild(opt);
+      return;
+    }
+    for (var i = 0; i < shelves.length; i++) {
+      var o = document.createElement('option');
+      o.value = String(shelves[i].id);
+      o.textContent = shelves[i].name;
+      shelfSelect.appendChild(o);
+    }
+  }
+
+  function loadShelves() {
+    var pin = pinInput.value.replace(/\D/g, '').slice(0, 4);
+    pinInput.value = pin;
+    if (pin.length !== 4) {
+      setStatus('El PIN tiene que tener 4 dígitos.', 'err');
+      return;
+    }
+    connectBtn.disabled = true;
+    setStatus('Conectando con la tablet…', '');
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/shelves?pin=' + encodeURIComponent(pin), true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      connectBtn.disabled = false;
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+
+      if (xhr.status === 200 && Array.isArray(data)) {
+        setConnected(true, data, pin);
+        setStatus('Conectado. Elegí el estante y arrastrá tus libros.', 'ok');
+      } else {
+        setConnected(false, [], '');
+        var msg = (data && data.error) ? data.error
+          : (xhr.status === 401 || xhr.status === 403 ? 'PIN incorrecto o bloqueado.' : 'No se pudo conectar (HTTP ' + xhr.status + ').');
+        setStatus(msg, 'err');
+      }
+    };
+    xhr.onerror = function () {
+      connectBtn.disabled = false;
+      setConnected(false, [], '');
+      setStatus('No hay respuesta de la tablet. Revisá que siga abierta la pantalla WiFi.', 'err');
+    };
+    xhr.send();
+  }
+
+  pinInput.addEventListener('input', function () {
+    var digits = pinInput.value.replace(/\D/g, '').slice(0, 4);
+    if (pinInput.value !== digits) pinInput.value = digits;
+    if (digits.length === 4 && digits !== connectedPin) {
+      loadShelves();
+    }
+  });
+  pinInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') loadShelves();
+  });
+  connectBtn.addEventListener('click', loadShelves);
+
+  function enqueueFiles(fileList) {
+    if (!connectedPin) {
+      setStatus('Primero conectate con el PIN de 4 dígitos.', 'err');
+      pinInput.focus();
+      return;
+    }
+    var shelfId = shelfSelect.value;
+    var shelfName = shelfSelect.options[shelfSelect.selectedIndex]
+      ? shelfSelect.options[shelfSelect.selectedIndex].textContent : '';
+
+    for (var i = 0; i < fileList.length; i++) {
+      var file = fileList[i];
+      var item = createQueueItem(file, shelfId, shelfName);
+      queue.push(item);
+      queueList.insertBefore(item.el, queueList.firstChild);
+    }
+    if (queue.length > 0) {
+      queueCard.classList.remove('hidden');
+    }
+    processNext();
+  }
+
+  function createQueueItem(file, shelfId, shelfName) {
+    var li = document.createElement('li');
+    li.className = 'item';
+
+    var top = document.createElement('div');
+    top.className = 'item-top';
+
+    var nameEl = document.createElement('span');
+    nameEl.className = 'item-name';
+    nameEl.textContent = file.name;
+
+    var metaEl = document.createElement('span');
+    metaEl.className = 'item-meta';
+    metaEl.textContent = formatSize(file.size) + (shelfName ? ' · ' + shelfName : '');
+
+    top.appendChild(nameEl);
+    top.appendChild(metaEl);
+
+    var track = document.createElement('div');
+    track.className = 'bar-track';
+    var fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    track.appendChild(fill);
+
+    var msgEl = document.createElement('div');
+    msgEl.className = 'item-msg';
+    msgEl.textContent = 'En cola…';
+
+    li.appendChild(top);
+    li.appendChild(track);
+    li.appendChild(msgEl);
+
+    var lower = file.name.toLowerCase();
+    var validExt = lower.endsWith('.epub') || lower.endsWith('.pdf');
+    var state = 'pending';
+
+    if (!validExt) {
+      state = 'error';
+      fill.style.width = '100%';
+      fill.classList.add('fail');
+      msgEl.classList.add('err');
+      msgEl.textContent = 'Solo se aceptan archivos .epub o .pdf.';
+    } else if (file.size <= 0) {
+      state = 'error';
+      fill.style.width = '100%';
+      fill.classList.add('fail');
+      msgEl.classList.add('err');
+      msgEl.textContent = 'El archivo está vacío.';
+    } else if (file.size > MAX_BYTES) {
+      state = 'error';
+      fill.style.width = '100%';
+      fill.classList.add('fail');
+      msgEl.classList.add('err');
+      msgEl.textContent = 'Supera el máximo permitido de 200 MB.';
+    }
+
+    return {
+      file: file,
+      shelfId: shelfId,
+      pin: connectedPin,
+      state: state,
+      el: li,
+      nameEl: nameEl,
+      fill: fill,
+      msgEl: msgEl
+    };
+  }
+
+  function processNext() {
+    if (uploading) return;
+    var next = null;
+    for (var i = 0; i < queue.length; i++) {
+      if (queue[i].state === 'pending') {
+        next = queue[i];
+        break;
+      }
+    }
+    if (!next) return;
+
+    uploading = true;
+    next.state = 'uploading';
+    next.msgEl.textContent = 'Subiendo… 0%';
+
+    var url = '/api/upload?pin=' + encodeURIComponent(next.pin)
+      + '&shelf=' + encodeURIComponent(next.shelfId)
+      + '&name=' + encodeURIComponent(next.file.name);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+
+    xhr.upload.onprogress = function (ev) {
+      if (ev.lengthComputable && ev.total > 0) {
+        var pct = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
+        next.fill.style.width = pct + '%';
+        if (pct < 100) {
+          next.msgEl.textContent = 'Subiendo… ' + pct + '%';
+        } else {
+          next.msgEl.textContent = 'Procesando libro en la tablet…';
+        }
+      }
+    };
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      uploading = false;
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+
+      if (xhr.status === 200 && data && data.ok) {
+        next.state = 'done';
+        next.fill.style.width = '100%';
+        next.fill.classList.add('done');
+        next.msgEl.classList.add('ok');
+        next.msgEl.textContent = 'Guardado: ' + (data.title || next.file.name);
+        if (data.id) addCoverButton(next, data.id);
+      } else {
+        next.state = 'error';
+        next.fill.style.width = '100%';
+        next.fill.classList.add('fail');
+        next.msgEl.classList.add('err');
+        var err = (data && data.error) ? data.error : ('Error al subir (HTTP ' + xhr.status + ').');
+        next.msgEl.textContent = err;
+        if (xhr.status === 401 || xhr.status === 403) {
+          setStatus(err, 'err');
+        }
+      }
+      processNext();
+    };
+
+    xhr.onerror = function () {
+      uploading = false;
+      next.state = 'error';
+      next.fill.style.width = '100%';
+      next.fill.classList.add('fail');
+      next.msgEl.classList.add('err');
+      next.msgEl.textContent = 'Se cortó la conexión con la tablet.';
+      processNext();
+    };
+
+    xhr.send(next.file);
+  }
+
+  pickBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!connectedPin) return;
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  dropzone.addEventListener('click', function () {
+    if (!connectedPin) return;
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  dropzone.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && connectedPin) {
+      e.preventDefault();
+      fileInput.value = '';
+      fileInput.click();
+    }
+  });
+
+  fileInput.addEventListener('change', function () {
+    if (fileInput.files && fileInput.files.length > 0) {
+      enqueueFiles(fileInput.files);
+    }
+  });
+
+  ['dragenter', 'dragover'].forEach(function (evName) {
+    dropzone.addEventListener(evName, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (connectedPin) dropzone.classList.add('dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(function (evName) {
+    dropzone.addEventListener(evName, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove('dragover');
+    });
+  });
+
+  dropzone.addEventListener('drop', function (e) {
+    if (!connectedPin) return;
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      enqueueFiles(e.dataTransfer.files);
+    }
+  });
+
+  clearBtn.addEventListener('click', function () {
+    var kept = [];
+    for (var i = 0; i < queue.length; i++) {
+      if (queue[i].state === 'done' || queue[i].state === 'error') {
+        if (queue[i].el.parentNode) queue[i].el.parentNode.removeChild(queue[i].el);
+      } else {
+        kept.push(queue[i]);
+      }
+    }
+    queue = kept;
+    if (queue.length === 0) queueCard.classList.add('hidden');
+  });
+
+  pinInput.focus();
+})();
+</script>
+</body>
+</html>

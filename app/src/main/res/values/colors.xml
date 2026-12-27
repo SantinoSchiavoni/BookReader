@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wall_base_day">#928A80</color>
+    <color name="wall_dark_day">#6F685F</color>
+    <color name="floor_dark_day">#2A201A</color>
+    <color name="status_bar_scrim">#44241D18</color>
+    <color name="accent_warm">#6B5C4E</color>
+    <color name="accent_ochre">#C99A54</color>
+    <color name="text_cream">#F4EEE3</color>
+    <color name="text_cream_muted">#C8BFB2</color>
+    <color name="dialog_surface">#332C26</color>
+    <color name="dialog_stroke">#4F463D</color>
+    <color name="icon_tint">#F6F1E8</color>
+    <color name="ripple_light">#33FFF8EC</color>
+</resources>

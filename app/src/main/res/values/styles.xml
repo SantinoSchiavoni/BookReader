@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/wall_base_day</item>
+        <item name="android:colorPrimary">@color/accent_warm</item>
+        <item name="android:colorPrimaryDark">@color/wall_dark_day</item>
+        <item name="android:colorAccent">@color/accent_ochre</item>
+        <item name="android:statusBarColor">@color/status_bar_scrim</item>
+        <item name="android:navigationBarColor">@color/floor_dark_day</item>
+        <item name="android:textColorPrimary">@color/text_cream</item>
+        <item name="android:textColorSecondary">@color/text_cream_muted</item>
+        <item name="android:alertDialogTheme">@style/EstantesDialogTheme</item>
+    </style>
+
+    <style name="EstantesDialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent_ochre</item>
+        <item name="android:colorPrimary">@color/accent_ochre</item>
+        <item name="android:windowBackground">@drawable/bg_dialog_surface</item>
+        <item name="android:textColorPrimary">@color/text_cream</item>
+        <item name="android:textColorSecondary">@color/text_cream_muted</item>
+    </style>
+</resources>

@@ -1,0 +1,17 @@
+# Compilación y caché
+build/
+.gradle/
+.kotlin/
+# Rutas de esta máquina
+local.properties
+# Binarios y claves
+*.apk
+*.aab
+*.jks
+*.keystore
+# Libros personales y copias de seguridad
+*.epub
+*.pdf
+*.zip
+# Texto del tweet y capturas sueltas
+tweet/
